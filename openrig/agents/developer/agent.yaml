@@ -1,0 +1,24 @@
+name: developer
+version: "1.0"
+description: Developer who works from the team's shared memory
+defaults:
+  runtime: claude-code
+resources:
+  plugins:
+    - id: openrig-core
+      source:
+        kind: local
+        path: "openrig-home:plugins/openrig-core"
+  guidance:
+    - id: role
+      path: guidance/role.md
+profiles:
+  default:
+    uses:
+      plugins: [openrig-core]
+startup:
+  files:
+    - path: guidance/role.md
+      delivery_hint: guidance_merge
+      required: true
+  actions: []

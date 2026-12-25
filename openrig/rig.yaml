@@ -1,0 +1,30 @@
+version: "0.2"
+name: shared-memory
+summary: Two developers in the same role with one memory. What one records reaches the other.
+culture_file: CULTURE.md
+pods:
+  - id: dev
+    label: Developers
+    members:
+      - id: one
+        agent_ref: "local:agents/developer"
+        runtime: claude-code
+        profile: default
+        cwd: "."                                   # better: a clone or worktree of its own
+        plugin_dirs: [plugins/valorbrain]          # the plugin: hooks and memory tools
+        env:
+          VALORBRAIN_AGENT_LANE: dev-one           # the name on what this seat records
+        claude_permissions:
+          allow: ["mcp__valorbrain", "mcp__plugin_valorbrain_valorbrain"]
+      - id: two
+        agent_ref: "local:agents/developer"
+        runtime: claude-code
+        profile: default
+        cwd: "."
+        plugin_dirs: [plugins/valorbrain]
+        env:
+          VALORBRAIN_AGENT_LANE: dev-two
+        claude_permissions:
+          allow: ["mcp__valorbrain", "mcp__plugin_valorbrain_valorbrain"]
+    edges: []
+edges: []
