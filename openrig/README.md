@@ -1,12 +1,12 @@
 # ValorBrain for OpenRig
 
-[OpenRig](https://github.com/mvschwarz/openrig) keeps a team of coding agents running. This gives that team one memory. What one seat records is there for the others, in another clone and in a new conversation. Whether they use it depends on the setup, so this page has the setup that worked and the one that did not.
+[OpenRig](https://github.com/mvschwarz/openrig) keeps a team of coding agents running. This gives that team one memory. What one seat records is there for the others, in another clone and in a new conversation. Whether they use it depends on the setup, so this page has the setups that worked and the one that did not.
 
 We tested it on 2026-12-25 with OpenRig 0.8.4 and Claude Code 2.1.354 on Sonnet 5.5. The memory had three rules about a small repository. Each run gave a new seat, in a new clone, one task that needed a rule and never mentioned it.
 
 | What the seat had | Followed the rule | Median time, from send to idle |
 |---|---|---|
-| The hooks, the memory tools and the block that our installer writes in `~/.claude/CLAUDE.md` | 15 of 15 | 24 s |
+| The hooks, the memory tools and the block that our installer writes to `~/.claude/CLAUDE.md` | 15 of 15 | 24 s |
 | The hooks and the tools, without the block | 13 of 15 | 22 s |
 | The tools, and one line in the project's `CLAUDE.md` telling it to look | 15 of 15 | 22 s |
 | The tools, and nothing telling it to look | 0 of 15 | 16 s |
@@ -59,9 +59,9 @@ rig capture dev-one@shared-memory --lines 30     # go on when it says the rule i
 rig send dev-two@shared-memory "Add an optional phone column (text) to customers. Create the migration."
 ```
 
-When we ran these two lines, the second seat created `20261225_0405_add_customers_phone.sql`, in a repository whose other migrations are `001_…` and `002_…`, and said that the rule came from Ana.
+When we sent these two messages, the second seat created `20261225_0405_add_customers_phone.sql`, in a repository whose other migrations are `001_…` and `002_…`, and said that the rule came from Ana.
 
-**Say who decided.** A `rig send` from your own shell reaches the seat as `From: <unknown sender>`, and a careful agent writes that down. When the note said that the rule had come from an unknown sender, in a message to another seat, other sessions read it and followed it in 9 of 24 tasks. With the name of the person who decided, in 15 of 15.
+**Say who decided.** A `rig send` from your own shell reaches the seat as `From: <unknown sender>`, and a careful agent writes that down. When the note said that the rule had come from an unknown sender, in a message to another seat, headless Claude Code sessions with the one line read it and followed it in 9 of 24 tasks. With the name of the person who decided, in 15 of 15.
 
 ## Try it without an account
 

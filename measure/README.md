@@ -11,7 +11,7 @@ Everything here ran on 2026-12-25 with Claude Code 2.1.354, Sonnet 5.5 and the p
 | What the seat had | Followed the rule |
 |---|---|
 | Hooks and memory tools, with the order below in `~/.claude/CLAUDE.md` | 15 of 15 |
-| Hooks and memory tools, and nothing in `CLAUDE.md` | 13 of 15 |
+| Hooks and memory tools, without the block | 13 of 15 |
 | Memory tools, and one line in the project's `CLAUDE.md` | 15 of 15 |
 | Memory tools and nothing else | 0 of 15 |
 | Memory tools, with `memory_prepare` loaded up front | 0 of 15 |
@@ -39,7 +39,7 @@ Nothing, in this test. In 113 runs of `claude -p` with the memory connected, no 
 
 The repository had an answer of its own. All 22 of these runs that created a migration named it `003_…`, after the two that were there. Asked "How do we name a new migration file here?", all 18 described the numbers of the old files.
 
-Another test found that the server can do it. In [relate-coding-memory's](https://github.com/tomasonjo/relate-coding-memory/blob/HEAD/eval/memory-qa/README.md), with questions that the code cannot answer and the hooks off, changes on the server took the use of the memory from 7 to 18 of 18 headless sessions.
+Another test found that the server can do it. In [relate-coding-memory's test](https://github.com/tomasonjo/relate-coding-memory/blob/HEAD/eval/memory-qa/README.md), with questions that the code cannot answer and the hooks off, changes on the server took the use of the memory from 7 to 18 of 18 headless sessions.
 
 ## Who decided it
 
@@ -61,7 +61,7 @@ Use a throwaway home. The commands write to `~/.valorbrain/`, `~/.claude.json` a
 
 ```bash
 export CLAUDE_CODE_OAUTH_TOKEN=…            # what claude setup-token printed, or export ANTHROPIC_API_KEY
-export HOME=$(mktemp -d) && cd ~
+export HOME=$(mktemp -d) && unset CLAUDE_CONFIG_DIR && cd ~
 git clone --depth 1 https://github.com/ValorBrain/valorbrain-harness && cd valorbrain-harness/measure
 npx -y @valorbrain/cli@latest init --agent --json                    # an empty workspace for 30 days; copy its mcp_token
 export VALORBRAIN_MCP_TOKEN=vbm_…
@@ -73,7 +73,7 @@ python3 headless.py --out mine.jsonl --questions
 
 The last command starts 60 short sessions on your Claude account, three at a time. To measure the hooks, put the file back and run `python3 headless.py --out mine.jsonl --arms hooks`.
 
-`openrig.py` does the same inside a rig. It needs OpenRig running in your own home and the folder that [`openrig/`](../openrig) shows how to make, and it deletes any rig called `measure`.
+`openrig.py` does the same inside a rig. It needs OpenRig running in your own home and the folder that [`openrig/`](../openrig) shows how to make. The seed and the sign-in then happen in your own home too: your Claude Code points at the test workspace until you run the installer again with your account, and the block has to leave `~/.claude/CLAUDE.md` before the `tools only` and `one line` arms. It deletes any rig called `measure`.
 
 ## What this does not say
 

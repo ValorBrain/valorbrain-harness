@@ -59,7 +59,7 @@ version, in an isolated home directory, unless the row gives another date and sa
 
 [`measure/`](measure/) is a test you can rerun: does a coding agent follow a rule that is in the memory and that the
 repository does not show? With the memory connected and nothing else, it did in 0 of 15 tasks. It quotes the wording that
-worked and the ones that did not, and has a row for each session.
+worked and the ones that did not, and has a row for each session that finished.
 
 ## What leaves your machine
 

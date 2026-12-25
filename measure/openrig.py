@@ -7,8 +7,8 @@
 
 The seat gets no culture file and none of the connectors of your claude.ai account, so nothing else points to the memory.
 
-  cp -r orders /tmp/orders && cd /tmp/orders && git init -q && git add -A
-  git -c user.name=measure -c user.email=measure@example.com commit -qm start
+  cp -r orders /tmp/orders && git -C /tmp/orders init -q && git -C /tmp/orders add -A
+  git -C /tmp/orders -c user.name=measure -c user.email=measure@example.com commit -qm start
   python3 openrig.py --repo /tmp/orders --pkg <my-rig, made as in ../openrig/README.md> --out results.jsonl [--runs 5] [--arms hooks]
 
 The sign-in and the hooks write a block of instructions to ~/.claude/CLAUDE.md that tells the agent to look, so "tools only"

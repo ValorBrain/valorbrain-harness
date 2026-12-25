@@ -67,10 +67,13 @@ def one(args: argparse.Namespace, arm: str, task: str, run: int) -> dict:
         subprocess.run(["git", *command], cwd=clone, check=True)
     env = {**os.environ, "ENABLE_CLAUDEAI_MCP_SERVERS": "false", "VALORBRAIN_PLUGIN_HOOKS": "on" if arm == "hooks" else "off"}
     start = time.time()
-    done = subprocess.run(
-        ["claude", "-p", TASKS.get(task) or QUESTIONS[task][0], "--model", args.model, "--plugin-dir", str(args.plugin), "--output-format", "stream-json", "--verbose",
-         "--allowedTools", "Bash,Edit,Write,Read,Glob,Grep,ToolSearch,mcp__valorbrain,mcp__plugin_valorbrain_valorbrain"],
-        cwd=clone, env=env, capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL)
+    try:
+        done = subprocess.run(
+            ["claude", "-p", TASKS.get(task) or QUESTIONS[task][0], "--model", args.model, "--plugin-dir", str(args.plugin), "--output-format", "stream-json", "--verbose",
+             "--allowedTools", "Bash,Edit,Write,Read,Glob,Grep,ToolSearch,mcp__valorbrain,mcp__plugin_valorbrain_valorbrain"],
+            cwd=clone, env=env, capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        done = subprocess.CompletedProcess([], 124, "", "timed out after 300 s")
     calls: dict = {}
     answer = ""
     for line in done.stdout.splitlines():
