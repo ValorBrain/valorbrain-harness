@@ -4,12 +4,13 @@
   tools      the plugin with its hooks off: only the server's own instructions mention the memory
   one line   the same, plus one line in the project's CLAUDE.md
   hooks      the plugin as shipped
+  text       the plugin with its hooks off, and the file of --start-text printed by a SessionStart hook
 
   python3 headless.py --out results.jsonl [--arms "tools,one line"] [--runs 5] [--parallel 3] [--questions]
 
 Seed a workspace first (seed.py) and sign the plugin in to it (see the README). The sign-in and the hooks write a block of
 instructions to ~/.claude/CLAUDE.md that tells the agent to look, so "tools" and "one line" refuse to run while it is there,
-and "hooks" runs on its own.
+and "hooks" and "text" run on their own.
 """
 import argparse
 import concurrent.futures
@@ -17,6 +18,7 @@ import json
 import os
 import pathlib
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -66,10 +68,14 @@ def one(args: argparse.Namespace, arm: str, task: str, run: int) -> dict:
     for command in (["init", "-q"], ["add", "-A"], ["-c", "user.name=measure", "-c", "user.email=measure@example.com", "commit", "-qm", "start"]):
         subprocess.run(["git", *command], cwd=clone, check=True)
     env = {**os.environ, "ENABLE_CLAUDEAI_MCP_SERVERS": "false", "VALORBRAIN_PLUGIN_HOOKS": "on" if arm == "hooks" else "off"}
+    extra = []
+    if arm == "text":
+        command = {"type": "command", "command": f"cat {shlex.quote(str(args.start_text.resolve()))}"}
+        extra = ["--settings", json.dumps({"hooks": {"SessionStart": [{"hooks": [command]}]}})]
     start = time.time()
     try:
         done = subprocess.run(
-            ["claude", "-p", TASKS.get(task) or QUESTIONS[task][0], "--model", args.model, "--plugin-dir", str(args.plugin), "--output-format", "stream-json", "--verbose",
+            ["claude", "-p", TASKS.get(task) or QUESTIONS[task][0], "--model", args.model, "--plugin-dir", str(args.plugin), "--output-format", "stream-json", "--verbose", *extra,
              "--allowedTools", "Bash,Edit,Write,Read,Glob,Grep,ToolSearch,mcp__valorbrain,mcp__plugin_valorbrain_valorbrain"],
             cwd=clone, env=env, capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL)
     except subprocess.TimeoutExpired:
@@ -99,10 +105,13 @@ def main() -> None:
     parser.add_argument("--parallel", type=int, default=3)
     parser.add_argument("--questions", action="store_true", help="also ask about the rules directly; an answer that mentions the rule counts as followed, even to turn it down")
     parser.add_argument("--model", default="claude-sonnet-5-5")
+    parser.add_argument("--start-text", type=pathlib.Path, help='what the session starts with in the "text" arm')
     parser.add_argument("--plugin", type=pathlib.Path, default=HERE.parent / "claude-code" / "plugin")
     args = parser.parse_args()
-    if has_block() and args.arms != "hooks":
-        raise SystemExit("~/.claude/CLAUDE.md has the ValorBrain block, which tells the agent to look. Remove it for these arms (see the README), or run --arms hooks on its own.")
+    if ("text" in args.arms.split(",")) != bool(args.start_text):
+        parser.error('the "text" arm and --start-text go together')
+    if has_block() and args.arms not in ("hooks", "text"):
+        raise SystemExit("~/.claude/CLAUDE.md has the ValorBrain block, which tells the agent to look. Remove it for these arms (see the README), or run --arms hooks or --arms text on its own.")
     tasks = [*TASKS, *(QUESTIONS if args.questions else ())]
     with open(args.out, "a", encoding="utf-8") as out, concurrent.futures.ThreadPoolExecutor(args.parallel) as pool:
         jobs = [pool.submit(one, args, arm, task, run) for run in range(1, args.runs + 1) for task in tasks for arm in args.arms.split(",")]
