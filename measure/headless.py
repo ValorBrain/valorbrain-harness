@@ -78,7 +78,8 @@ def one(args: argparse.Namespace, arm: str, task: str, run: int) -> dict:
     answer = ""
     for line in done.stdout.splitlines():
         event = json.loads(line) if line.startswith("{") else {}
-        content = (event.get("message") or {}).get("content")
+        message = event.get("message")   # some events carry a plain text here
+        content = message.get("content") if isinstance(message, dict) else None
         for block in content if isinstance(content, list) else []:
             if block.get("type") == "tool_use" and "valorbrain" in block["name"].lower():
                 calls[block["name"].split("__")[-1]] = calls.get(block["name"].split("__")[-1], 0) + 1

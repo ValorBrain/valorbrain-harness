@@ -2,7 +2,7 @@
 
 `orders/` is a made-up repository with two old migrations and a `CLAUDE.md` that says nothing about the three rules in `rules.json`: how a new migration is named, which file to update when the API changes, and what a new dependency needs. The rules go into a ValorBrain workspace. Each run opens a new Claude Code session in a new copy of `orders/`, gives it one task that needs a rule and never mentions it, and then looks at the files.
 
-Everything here ran on 2026-12-25 with Claude Code 2.1.354, Sonnet 5.5 and the plugin in [`claude-code/`](../claude-code), version 0.2.0. [`results/`](results) has a row for each session that finished. Some batches stopped before their last run, so the counts are uneven, and 131 of the 262 rows outside OpenRig keep only the first 160 characters of the answer.
+Everything here ran on 2026-12-25 with Claude Code 2.1.354, the plugin in [`claude-code/`](../claude-code), version 0.2.0, and Sonnet 5.5, except where it names another model. The model changes the result: see [below](#on-the-newer-models). [`results/`](results) has a row for each session that finished. Some batches stopped before their last run, so the counts are uneven, and 131 of the 262 rows in `2026-12-25-headless.jsonl` keep only the first 160 characters of the answer.
 
 ## One OpenRig seat per run
 
@@ -35,11 +35,38 @@ Fifteen of the 30 runs had the order as the first paragraph and fifteen as the s
 
 ## What the server can do by itself
 
-Nothing, in this test. In 113 runs of `claude -p` with the memory connected, no hook, no line and no block, the agent never called it. The tasks were the same, plus three direct questions. We tried the instructions that our server sent that day, three other wordings, and `memory_prepare` loaded up front with `anthropic/alwaysLoad`. The scripts here cannot rerun the last two: they were changes on our server.
+On Sonnet 5.5, nothing. In 113 runs of `claude -p` with the memory connected, no hook, no line and no block, the agent never called it. The tasks were the same, plus three direct questions. We tried the instructions that our server sent that day, three other wordings, and `memory_prepare` loaded up front with `anthropic/alwaysLoad`. The scripts here cannot rerun the last two: they were changes on our server.
 
 The repository had an answer of its own. All 22 of these runs that created a migration named it `003_…`, after the two that were there. Asked "How do we name a new migration file here?", all 18 described the numbers of the old files.
 
 Another test found that the server can do it. In [relate-coding-memory's test](https://github.com/tomasonjo/relate-coding-memory/blob/HEAD/eval/memory-qa/README.md), with questions that the code cannot answer and the hooks off, changes on the server took the use of the memory from 7 to 18 of 18 headless sessions.
+
+## On the newer models
+
+Opus 5.6 and Sonnet 5.6 came out four days before this test, and they look on their own. With the same tasks, the same three rules and nothing in `CLAUDE.md`, these are the runs that called the memory:
+
+| Model | Called the memory |
+|---|---|
+| Opus 5.6 | 14 of 15 |
+| Sonnet 5.6 | 15 of 15 |
+| Haiku 5.5 | 6 of 15 |
+| Opus 5.5 | 1 of 15 |
+| Haiku 4.5 | 0 of 30 |
+
+With one line in `CLAUDE.md`, all of them called it in 15 of 15, except Haiku 4.5, with 5. These rows count calls, not rules followed. They are in [agent-reads/examples](https://github.com/ValorBrain/agent-reads/tree/main/examples), with the script and the lines.
+
+## On a smaller model
+
+`headless.py --model claude-haiku-4-5`, five runs of each task. The hooks ran in a workspace of their own:
+
+| What the session had | Followed the rule |
+|---|---|
+| Memory tools, and the one line that calls `memory_prepare` in the project's `CLAUDE.md` | 10 of 15 |
+| Hooks and memory tools, with the installed block in `~/.claude/CLAUDE.md` | 5 of 15 |
+
+The five were the migration task, and in all of its runs the hook had put the rule in the session. In the other two tasks the hook delivered the titles of the recorded decisions and not the rules. Haiku 4.5 did not call the memory there, although the block orders it, and followed the rule in 0 of 10. Sonnet 5.5 obeys the block, which hid this. We are changing what the hook delivers.
+
+The rows are in `results/2026-12-25-haiku-4-5.jsonl`.
 
 ## Who decided it
 
@@ -77,7 +104,7 @@ The last command starts 60 short sessions on your Claude account, three at a tim
 
 ## What this does not say
 
-- One model, one small repository, three rules. Each arm is three tasks run five times: 15 of 15 says that three tasks went the same way every time.
+- One model for most of it, one small repository, three rules. Each arm is three tasks run five times: 15 of 15 says that three tasks went the same way every time.
 - The workspace held these three rules and nothing else, so nothing competed with them.
 - The old migrations in the folder make it a hard case on purpose. The dependency task also pulls against the repository, whose `CLAUDE.md` says "standard library only".
 - The arms ran one batch after another, not mixed at random.
