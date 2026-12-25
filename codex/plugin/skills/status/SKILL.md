@@ -18,7 +18,7 @@ Then read it for them:
 - **hooks: already installed in …hooks.json**: the user also installed ValorBrain with
   `npx @valorbrain/connect`; those hooks run and the plugin's stay silent, so nothing is sent
   twice. To let the plugin own the hooks, they run
-  `npx -y @valorbrain/connect@0.13.0 --harness codex --mcp-only`.
+  `npx -y @valorbrain/connect@0.16.2 --harness codex --mcp-only`.
 - **mcp: no saved token**: the plugin's MCP server signs in with OAuth:
   `codex mcp login valorbrain`.
 
@@ -26,4 +26,4 @@ If the user says nothing is recalled even though the status looks right, the hoo
 never trusted: Codex skips an untrusted hook without saying so. Point at `/hooks`.
 
 For the official client's own view (engine, version, mode per harness), run
-`npx -y @valorbrain/connect@0.13.0 --status` (needs the network).
+`npx -y @valorbrain/connect@0.16.2 --status` (needs the network).

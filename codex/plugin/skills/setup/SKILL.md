@@ -18,7 +18,7 @@ Never ask the user to paste a token into the conversation, and never print one.
    browser, up to about 10 minutes.
 
    ```
-   npx -y @valorbrain/connect@0.13.0 --harness codex --mcp-only
+   npx -y @valorbrain/connect@0.16.2 --harness codex --mcp-only
    ```
 
    Add `--api <url>`, `--app <url>` or `--no-browser` only when the user gave them; they point at
@@ -42,5 +42,5 @@ Never ask the user to paste a token into the conversation, and never print one.
 
 Give the user the same command to run in their own terminal. Someone who already has an MCP token
 (`vbm_…`) can run it there as
-`VALORBRAIN_MCP_TOKEN=vbm_… npx -y @valorbrain/connect@0.13.0 --harness codex --mcp-only`,
+`VALORBRAIN_MCP_TOKEN=vbm_… npx -y @valorbrain/connect@0.16.2 --harness codex --mcp-only`,
 which skips the browser and keeps the token out of this conversation.

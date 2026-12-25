@@ -18,7 +18,7 @@ Never ask the user to paste a token into the conversation, and never print one.
    browser, up to about 10 minutes):
 
    ```
-   npx -y @valorbrain/connect@0.13.0 --harness claude-code --mcp-only
+   npx -y @valorbrain/connect@0.16.2 --harness claude-code --mcp-only
    ```
 
    Pass extra arguments the user gave (`$ARGUMENTS`) only when they are `--api <url>`,
@@ -43,5 +43,5 @@ Never ask the user to paste a token into the conversation, and never print one.
 
 If the Bash tool is not available or the command fails, give the user the same command to run
 in their own terminal. Someone who already has an MCP token (`vbm_…`) can run it there as
-`VALORBRAIN_MCP_TOKEN=vbm_… npx -y @valorbrain/connect@0.13.0 --harness claude-code --mcp-only`,
+`VALORBRAIN_MCP_TOKEN=vbm_… npx -y @valorbrain/connect@0.16.2 --harness claude-code --mcp-only`,
 which skips the browser and keeps the token out of this conversation.

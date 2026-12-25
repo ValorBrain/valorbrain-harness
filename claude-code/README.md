@@ -4,6 +4,7 @@ A Claude Code plugin that gives every session durable memory from
 [ValorBrain](https://valorbrain.valor.digital):
 
 - **session start**: what ValorBrain knows about the work, injected as context;
+- **subagent start**: the parent session's open work and the decisions on the subject, since a subagent starts with a clean context;
 - **every prompt**: the memory relevant to that prompt;
 - **every few turns**: a short checkpoint asking Claude to record what is worth keeping;
 - **MCP tools**: `memory_retrieve`, `memory_store`, `task_state` and the rest of the
@@ -11,10 +12,10 @@ A Claude Code plugin that gives every session durable memory from
 
 The plugin carries no memory logic of its own. Its hooks run the official ValorBrain client,
 [`@valorbrain/connect`](https://www.npmjs.com/package/@valorbrain/connect), pinned to
-**0.13.0**, the same version the engine pins for hosted installs:
+**0.16.2**, the same version the engine pins for hosted installs:
 
 ```
-npx --no-update-notifier --loglevel=warn -y @valorbrain/connect@0.13.0 hook <event> --harness=claude-code
+npx --no-update-notifier --loglevel=warn -y @valorbrain/connect@0.16.2 hook <event> --harness=claude-code
 ```
 
 What the plugin adds is small (`plugin/bin/valorbrain-plugin.mjs`, Node built-ins only):
@@ -43,7 +44,7 @@ Then sign in:
 ```
 
 The setup skill runs the official installer in MCP-only mode,
-`npx -y @valorbrain/connect@0.13.0 --harness claude-code --mcp-only`. It opens a browser page
+`npx -y @valorbrain/connect@0.16.2 --harness claude-code --mcp-only`. It opens a browser page
 where you approve this computer (OAuth device flow); ValorBrain creates a token for Claude Code,
 revocable on its own under Settings → MCP tokens. The installer writes:
 
@@ -77,7 +78,7 @@ Then nothing runs twice:
   the plugin's default, so you get one `valorbrain` server.
 
 To let the plugin own the hooks instead (for example, to update them with the plugin), run
-`npx -y @valorbrain/connect@0.13.0 --harness claude-code --mcp-only`: it removes the installer's
+`npx -y @valorbrain/connect@0.16.2 --harness claude-code --mcp-only`: it removes the installer's
 hooks and keeps its token and MCP entry.
 
 ## What leaves your machine, and when
@@ -89,11 +90,12 @@ harness: <https://docs.valorbrain.com.br/docs/concepts/what-leaves-your-machine>
 | When | What is sent |
 |---|---|
 | Session start | the harness name, the session id and how it started (`startup`, `resume`…); the answer is the context |
+| A subagent starts | the parent's session id and the subagent's id and type; the answer (at most 1,500 characters) goes to the subagent |
 | Every prompt | the prompt (up to 8,000 characters) to find relevant memory. **Before it leaves**, the plugin replaces obvious secrets with `[redacted]`: private keys, GitHub/GitLab/OpenAI/Anthropic/Slack/Stripe/AWS/Cloudflare/ValorBrain tokens, JWTs, `Bearer …`, the password in `scheme://user:password@host`, and `NAME=value` where the name says key, token, secret or password. It is a safety net, not a guarantee |
 | After a turn | turn counters only (no conversation text); every few turns (never the first, at most 6 per session) the answer asks Claude for a checkpoint, which Claude writes through MCP — or not |
 | When Claude calls an MCP tool | what the tool call carries (the query, the note it stores) |
-| Each hook | `X-ValorBrain-Client: connect/0.13.0`, the harness, a random install id; for scripted runs (`claude -p`, SDK) a run kind |
-| Transcript | **never by default**. Only after `npx -y @valorbrain/connect@0.13.0 --harness claude-code --transcript on`; then the official client uploads the session transcript as is (the plugin's redaction covers prompts, not this file) |
+| Each hook | `X-ValorBrain-Client: connect/0.16.2`, the harness, a random install id; for scripted runs (`claude -p`, SDK) a run kind |
+| Transcript | **never by default**. Only after `npx -y @valorbrain/connect@0.16.2 --harness claude-code --transcript on`; then the official client uploads the session transcript as is (the plugin's redaction covers prompts, not this file) |
 
 Also: running the hook through `npx` downloads `@valorbrain/connect` from the npm registry the
 first time (and npm checks the registry for it on later runs). In the background, at most every
@@ -107,11 +109,11 @@ tool output is sent by the hooks.
 
 | To stop | Do |
 |---|---|
-| prompts being sent | `VALORBRAIN_SEND_PROMPT=off` in Claude Code's environment, or `npx -y @valorbrain/connect@0.13.0 --harness claude-code --prompt off` |
-| the checkpoint | `VALORBRAIN_CHECKPOINT=off`, or `npx -y @valorbrain/connect@0.13.0 --harness claude-code --checkpoint off` |
+| prompts being sent | `VALORBRAIN_SEND_PROMPT=off` in Claude Code's environment, or `npx -y @valorbrain/connect@0.16.2 --harness claude-code --prompt off` |
+| the checkpoint | `VALORBRAIN_CHECKPOINT=off`, or `npx -y @valorbrain/connect@0.16.2 --harness claude-code --checkpoint off` |
 | the plugin's hooks only (keep MCP) | `VALORBRAIN_PLUGIN_HOOKS=off` |
 | the whole plugin | `/plugin` → disable `valorbrain@valorbrain`, or `claude plugin uninstall valorbrain@valorbrain` |
-| the token, MCP entry and instructions the setup wrote | `npx -y @valorbrain/connect@0.13.0 --harness claude-code --remove` |
+| the token, MCP entry and instructions the setup wrote | `npx -y @valorbrain/connect@0.16.2 --harness claude-code --remove` |
 
 ## Configuration
 
@@ -134,7 +136,7 @@ never from `VALORBRAIN_MCP_TOKEN`.
 .claude-plugin/marketplace.json          (repository root) the marketplace: valorbrain
 claude-code/plugin/
   .claude-plugin/plugin.json             manifest
-  hooks/hooks.json                       SessionStart, UserPromptSubmit, Stop → bin/valorbrain-plugin.mjs hook …
+  hooks/hooks.json                       SessionStart, SubagentStart, UserPromptSubmit, Stop → bin/valorbrain-plugin.mjs hook …
   .mcp.json                              the valorbrain MCP server (HTTP) and its headers helper
   bin/valorbrain-plugin.mjs              hook guard + delegation, prompt redaction, MCP headers, status
   skills/setup/SKILL.md                  /valorbrain:setup
@@ -155,7 +157,7 @@ node --test claude-code/test/*.test.mjs
 Live, against a non-production engine, with the real `claude` CLI in a throwaway `HOME`. The
 model is a local mock of the Messages API (`test/e2e/mock-anthropic.mjs`), so no Anthropic
 account is used and the run is deterministic. It installs the plugin from this repository's
-marketplace, signs in with the setup command, checks that the three hooks run the official client
+marketplace, signs in with the setup command, checks that the hooks run the official client
 and that the session-start context reaches the model once, stores, finds and forgets a marker
 through the plugin's MCP server, then repeats with the installer's MCP entry and hooks present to
 check that nothing runs twice:
@@ -164,7 +166,7 @@ check that nothing runs twice:
 VB_STAGING_URL=… VB_STAGING_MCP_URL=… VB_STAGING_MCP_TOKEN=vbm_… bash claude-code/test/e2e/run-e2e.sh
 ```
 
-Tested with Claude Code 2.1.302, Node.js 24, `@valorbrain/connect` 0.13.0, on Linux.
+Tested with Claude Code 2.1.354, Node.js 24, `@valorbrain/connect` 0.16.2, on Linux.
 
 ## License
 

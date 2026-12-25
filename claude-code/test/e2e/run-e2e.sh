@@ -10,7 +10,7 @@
 #
 # Scenarios:
 #   A  plugin only: install from the marketplace, sign in with the official
-#      installer in MCP-only mode, run a session. The plugin's three hooks run
+#      installer in MCP-only mode, run a session. The plugin's hooks run
 #      the official client, the session-start context arrives, and the MCP
 #      tools store, find and forget a marker.
 #   B  the installer's MCP entry and the plugin's at the same URL: Claude Code

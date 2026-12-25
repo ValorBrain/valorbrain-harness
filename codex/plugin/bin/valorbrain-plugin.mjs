@@ -14,17 +14,17 @@
 // codex/plugin/bin of github.com/ValorBrain/valorbrain-harness.
 
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
-export const PLUGIN_VERSION = '0.1.0';
+export const PLUGIN_VERSION = '0.2.0';
 /** The official hook client this plugin runs. Same pin as the engine's HOSTED_CONNECT_VERSION. */
-export const CONNECT_VERSION = '0.13.0';
+export const CONNECT_VERSION = '0.16.2';
 export const DEFAULT_MCP_URL = 'https://mcpbrain.valor.digital/mcp';
 export const HARNESSES = ['claude-code', 'codex'];
-export const EVENTS = ['session-start', 'prompt', 'stop'];
+export const EVENTS = ['session-start', 'subagent-start', 'prompt', 'stop'];
 
 /** The command the hook runs, as npx argv. Same flags as the hooks the official installer writes. */
 export function connectHookArgv(event, harness) {
@@ -348,7 +348,7 @@ export function statusLines(harness, env = process.env, home = homedir(), cwd = 
     }
     if (off(env.VALORBRAIN_PLUGIN_HOOKS)) lines.push('hooks: off (VALORBRAIN_PLUGIN_HOOKS=off)');
     else if (owner) lines.push(`hooks: already installed in ${owner}; the plugin's hooks step aside`);
-    else if (hookCreds) lines.push(`hooks: the plugin runs them (session start, prompt, stop), credential from ${hookCreds}`);
+    else if (hookCreds) lines.push(`hooks: the plugin runs them (session start, subagent start, prompt, stop), credential from ${hookCreds}`);
     else lines.push('hooks: no credential yet, so they send nothing; run the setup skill to sign in');
     return lines;
 }
@@ -372,10 +372,19 @@ export async function main(argv = process.argv.slice(2)) {
         process.stdout.write(statusLines(harness).join('\n') + '\n');
         return 0;
     }
-    process.stderr.write('usage: valorbrain-plugin.mjs hook <session-start|prompt|stop> --harness=<id> | mcp-headers --harness=<id> | status --harness=<id>\n');
+    process.stderr.write('usage: valorbrain-plugin.mjs hook <session-start|subagent-start|prompt|stop> --harness=<id> | mcp-headers --harness=<id> | status --harness=<id>\n');
     return 2;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/** Whether node was started with this file. Node resolves symlinks in import.meta.url and not in argv[1]. */
+function startedDirectly() {
+    try {
+        return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+    } catch {
+        return false;
+    }
+}
+
+if (startedDirectly()) {
     main().then((code) => process.exit(code), () => process.exit(0));
 }
