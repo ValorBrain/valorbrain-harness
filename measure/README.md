@@ -64,9 +64,28 @@ With one line in `CLAUDE.md`, all of them called it in 15 of 15, except Haiku 4.
 | Memory tools, and the one line that calls `memory_prepare` in the project's `CLAUDE.md` | 10 of 15 |
 | Hooks and memory tools, with the installed block in `~/.claude/CLAUDE.md` | 5 of 15 |
 
-The five were the migration task, and in all of its runs the hook had put the rule in the session. In the other two tasks the hook delivered the titles of the recorded decisions and not the rules. Haiku 4.5 did not call the memory there, although the block orders it, and followed the rule in 0 of 10. Sonnet 5.5 obeys the block, which hid this. We are changing what the hook delivers.
+The five were the migration task, and in all of its runs the hook had put the rule in the session. In the other two tasks the hook delivered the titles of the recorded decisions and not the rules. Haiku 4.5 did not call the memory there, although the block orders it, and followed the rule in 0 of 10. Sonnet 5.5 obeys the block, which hid this.
 
 The rows are in `results/2026-12-25-haiku-4-5.jsonl`.
+
+### The rules first
+
+We changed the hook the same day. A decision arrives with its text, and the rules that a person on the team stated come at the top of the session. The order counts. `--arms text` starts each session with a text of yours, and `start-text/` has the two we compared:
+
+| The session started with | Model | Migration | `api/` changelog | Dependency |
+|---|---|---|---|---|
+| `rules-last.txt`: our guide, then the decisions | Haiku 4.5 | 9 of 10 | 12 of 29 | 0 of 10 |
+| `rules-first.txt`: the rules, then the same text | Haiku 4.5 | 5 of 5 | 12 of 12 | 0 of 5 |
+| `rules-last.txt` | Haiku 5.5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| `rules-first.txt` | Haiku 5.5 | 5 of 5 | 5 of 5 | 5 of 5 |
+
+The installed block was in `~/.claude/CLAUDE.md` in every run. Haiku 4.5 did not follow the dependency rule in any of them, so put that kind of rule in a check that fails, too. To try another text:
+
+    python3 headless.py --out mine.jsonl --arms text --start-text start-text/rules-first.txt --model claude-haiku-4-5
+
+Only a rule stated by a person comes first. One that an agent wrote stays in the list of decisions, because the top of every session is where someone would want to put a false rule.
+
+The rows are in `results/2026-12-25-start-text.jsonl`.
 
 ## Who decided it
 
