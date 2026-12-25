@@ -4,6 +4,7 @@ A [Codex](https://github.com/openai/codex) plugin that gives every session durab
 [ValorBrain](https://valorbrain.valor.digital):
 
 - **session start**: what ValorBrain knows about the work, injected as context;
+- **subagent start**: the parent session's open work and the decisions on the subject, since a subagent starts with a clean context;
 - **every prompt**: the memory relevant to that prompt;
 - **every few turns**: a short checkpoint asking Codex to record what is worth keeping;
 - **MCP tools**: `memory_retrieve`, `memory_store`, `task_state` and the rest of the
@@ -11,10 +12,10 @@ A [Codex](https://github.com/openai/codex) plugin that gives every session durab
 
 The plugin carries no memory logic of its own. Its hooks run the official ValorBrain client,
 [`@valorbrain/connect`](https://www.npmjs.com/package/@valorbrain/connect), pinned to
-**0.13.0**, the same version the engine pins for hosted installs:
+**0.16.2**, the same version the engine pins for hosted installs:
 
 ```
-npx --no-update-notifier --loglevel=warn -y @valorbrain/connect@0.13.0 hook <event> --harness=codex
+npx --no-update-notifier --loglevel=warn -y @valorbrain/connect@0.16.2 hook <event> --harness=codex
 ```
 
 What the plugin adds is small (`plugin/bin/valorbrain-plugin.mjs`, Node built-ins only, the
@@ -48,7 +49,7 @@ $valorbrain:setup
 ```
 
 The setup skill runs the official installer in MCP-only mode,
-`npx -y @valorbrain/connect@0.13.0 --harness codex --mcp-only` (Codex asks before running it
+`npx -y @valorbrain/connect@0.16.2 --harness codex --mcp-only` (Codex asks before running it
 outside the sandbox: it needs the network). It opens a browser page where you approve this
 computer (OAuth device flow); ValorBrain creates a token for Codex, revocable on its own under
 Settings → MCP tokens. The installer writes:
@@ -81,7 +82,7 @@ Then nothing runs twice:
   same name (no merge), so you get one `valorbrain` server: the installer's.
 
 To let the plugin own the hooks instead, run
-`npx -y @valorbrain/connect@0.13.0 --harness codex --mcp-only`: it removes the installer's hooks
+`npx -y @valorbrain/connect@0.16.2 --harness codex --mcp-only`: it removes the installer's hooks
 and keeps its token and MCP table.
 
 ## What leaves your machine, and when
@@ -93,11 +94,12 @@ harness: <https://docs.valorbrain.com.br/docs/concepts/what-leaves-your-machine>
 | When | What is sent |
 |---|---|
 | Session start | the harness name, the session id and how it started (`startup`, `resume`…); the answer is the context |
+| A subagent starts | the parent's session id and the subagent's id and type; the answer (at most 1,500 characters) goes to the subagent |
 | Every prompt | the prompt (up to 8,000 characters) to find relevant memory. **Before it leaves**, the plugin replaces obvious secrets with `[redacted]`: private keys, GitHub/GitLab/OpenAI/Anthropic/Slack/Stripe/AWS/Cloudflare/ValorBrain tokens, JWTs, `Bearer …`, the password in `scheme://user:password@host`, and `NAME=value` where the name says key, token, secret or password. It is a safety net, not a guarantee |
 | After a turn | turn counters only (no conversation text); every few turns (never the first, at most 6 per session) the answer asks Codex for a checkpoint, which Codex writes through MCP — or not |
 | When Codex calls an MCP tool | what the tool call carries (the query, the note it stores) |
-| Each hook | `X-ValorBrain-Client: connect/0.13.0`, the harness, a random install id; for `codex exec` and SDK runs a run kind |
-| Transcript | **never by default**. Only after `npx -y @valorbrain/connect@0.13.0 --harness codex --transcript on`; then the official client uploads the session rollout as is (never for `codex exec` or sub-agent threads; the plugin's redaction covers prompts, not this file) |
+| Each hook | `X-ValorBrain-Client: connect/0.16.2`, the harness, a random install id; for `codex exec` and SDK runs a run kind |
+| Transcript | **never by default**. Only after `npx -y @valorbrain/connect@0.16.2 --harness codex --transcript on`; then the official client uploads the session rollout as is (never for `codex exec` or sub-agent threads; the plugin's redaction covers prompts, not this file) |
 
 Also: running the hook through `npx` downloads `@valorbrain/connect` from the npm registry the
 first time (and npm checks the registry for it on later runs). In the background, at most every
@@ -110,12 +112,12 @@ No file content, diff, command output or tool output is sent by the hooks.
 
 | To stop | Do |
 |---|---|
-| prompts being sent | `VALORBRAIN_SEND_PROMPT=off` in Codex's environment, or `npx -y @valorbrain/connect@0.13.0 --harness codex --prompt off` |
-| the checkpoint | `VALORBRAIN_CHECKPOINT=off`, or `npx -y @valorbrain/connect@0.13.0 --harness codex --checkpoint off` |
+| prompts being sent | `VALORBRAIN_SEND_PROMPT=off` in Codex's environment, or `npx -y @valorbrain/connect@0.16.2 --harness codex --prompt off` |
+| the checkpoint | `VALORBRAIN_CHECKPOINT=off`, or `npx -y @valorbrain/connect@0.16.2 --harness codex --checkpoint off` |
 | the plugin's hooks only (keep MCP) | `VALORBRAIN_PLUGIN_HOOKS=off`, or disable them in `/hooks` |
 | the plugin's MCP server only | `[plugins."valorbrain@valorbrain".mcp_servers.valorbrain]` with `enabled = false` in `~/.codex/config.toml` |
 | the whole plugin | `codex plugin remove valorbrain@valorbrain` |
-| the token, MCP table and instructions the setup wrote | `npx -y @valorbrain/connect@0.13.0 --harness codex --remove` |
+| the token, MCP table and instructions the setup wrote | `npx -y @valorbrain/connect@0.16.2 --harness codex --remove` |
 
 ## Configuration
 
@@ -138,7 +140,7 @@ hooks as documented in its README.
 .agents/plugins/marketplace.json         (repository root) the marketplace: valorbrain
 codex/plugin/
   .codex-plugin/plugin.json              manifest (Codex format, with hooks)
-  hooks/hooks.json                       SessionStart, UserPromptSubmit, Stop → bin/valorbrain-plugin.mjs hook …
+  hooks/hooks.json                       SessionStart, SubagentStart, UserPromptSubmit, Stop → bin/valorbrain-plugin.mjs hook …
   .mcp.json                              the valorbrain MCP server (streamable HTTP) and its headers helper
   bin/valorbrain-plugin.mjs              hook guard + delegation, prompt redaction, status
   skills/setup/SKILL.md                  $valorbrain:setup
@@ -159,7 +161,7 @@ node --test codex/test/*.test.mjs
 Live, against a non-production engine, with the real `codex` CLI in a throwaway `HOME`. The
 model is a local mock of the Responses API (`test/e2e/mock-openai.mjs`, a custom model
 provider), so no OpenAI account is used and the run is deterministic. It installs the plugin from
-this repository's marketplace, signs in with the setup command, checks that the three hooks
+this repository's marketplace, signs in with the setup command, checks that the hooks
 complete and that the session-start context reaches the model once, stores, finds and forgets a
 marker through the plugin's MCP server, then repeats with the installer's MCP table and hooks
 present to check that nothing runs twice:

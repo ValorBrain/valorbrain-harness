@@ -18,9 +18,9 @@ Then read it for them:
 - **hooks: already installed in …settings.json** — the user also installed ValorBrain with
   `npx @valorbrain/connect`; those hooks run and the plugin's stay silent, so nothing is sent
   twice. Either is fine. To let the plugin own the hooks, they run
-  `npx -y @valorbrain/connect@0.13.0 --harness claude-code --mcp-only`.
+  `npx -y @valorbrain/connect@0.16.2 --harness claude-code --mcp-only`.
 - **mcp: no saved token** — the plugin's MCP server signs in with OAuth: run `/mcp`, pick
   `plugin:valorbrain:valorbrain` and authenticate.
 
 For the official client's own view (engine, version, mode per harness), run
-`npx -y @valorbrain/connect@0.13.0 --status`.
+`npx -y @valorbrain/connect@0.16.2 --status`.

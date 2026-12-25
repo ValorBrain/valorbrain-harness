@@ -38,7 +38,7 @@ test('plugin manifest, hooks and skills', () => {
     assert.equal(manifest.skills, './skills/');
     assert.equal(manifest.interface.displayName, 'ValorBrain');
     const hooks = readJson(join(PLUGIN, 'hooks', 'hooks.json')).hooks;
-    const expected = { SessionStart: 'session-start', UserPromptSubmit: 'prompt', Stop: 'stop' };
+    const expected = { SessionStart: 'session-start', SubagentStart: 'subagent-start', UserPromptSubmit: 'prompt', Stop: 'stop' };
     assert.deepEqual(Object.keys(hooks).sort(), Object.keys(expected).sort());
     for (const [event, name] of Object.entries(expected)) {
         const h = hooks[event][0].hooks[0];
@@ -88,11 +88,15 @@ test('the helper agrees with mcpHeaders on identity and token', { skip: process.
     const home = tmpHome();
     write(join(home, '.valorbrain', 'connect.json'), { harnesses: { codex: { token: 'vbm_saved' } } });
     assert.deepEqual(runHelper({ HOME: home }), m.mcpHeaders('codex', {}, home));
+    const seat = { VALORBRAIN_SOURCE_AGENT: 'reviewer', VALORBRAIN_AGENT_LANE: 'dev-one@my-rig' };
+    assert.deepEqual(runHelper({ HOME: home, ...seat }), m.mcpHeaders('codex', seat, home));
+    assert.equal(runHelper({ HOME: home, ...seat })['X-Agent-Lane'], 'dev-one@my-rig');
+    assert.equal(runHelper({ HOME: home, VALORBRAIN_AGENT_LANE: 'bad\u200bvalue' })['X-Agent-Lane'], undefined);
 });
 
 test('hook and status commands of the helper, as Codex runs them', { skip: process.platform === 'win32' }, () => {
     const home = tmpHome();
-    write(join(home, '.codex', 'hooks.json'), { hooks: { Stop: [{ hooks: [{ type: 'command', command: 'npx -y @valorbrain/connect@0.13.0 hook stop --harness=codex' }] }] } });
+    write(join(home, '.codex', 'hooks.json'), { hooks: { Stop: [{ hooks: [{ type: 'command', command: 'npx -y @valorbrain/connect@0.16.2 hook stop --harness=codex' }] }] } });
     // The installer's hooks are there: the plugin's hook exits 0 with no output and never runs npx.
     const out = execFileSync(process.execPath, [BIN, 'hook', 'stop', '--harness=codex'], { env: { HOME: home, PATH: '/nonexistent' }, cwd: home, input: '{}', encoding: 'utf-8' });
     assert.equal(out, '');

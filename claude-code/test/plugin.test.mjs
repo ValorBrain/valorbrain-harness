@@ -2,7 +2,8 @@
 // Run: node --test claude-code/test/
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -58,7 +59,7 @@ test('the hook command is the official client at the pinned version, with the in
 
 test('hook commands that already reach ValorBrain are recognized; ours and third parties are not', () => {
     for (const c of [
-        'npx --no-update-notifier --loglevel=warn -y @valorbrain/connect@0.13.0 hook prompt --harness=claude-code',
+        'npx --no-update-notifier --loglevel=warn -y @valorbrain/connect@0.16.2 hook prompt --harness=claude-code',
         'node "/home/u/.valorbrain/bin/connect/launcher.mjs" hook prompt --harness=claude-code',
         'node "C:\\Users\\u\\.valorbrain\\bin\\connect\\launcher.mjs" hook stop --harness=codex',
         '/usr/local/libexec/valorbrain-hook-env hook context-surfacing',
@@ -82,7 +83,7 @@ test('hookOwner finds the installer hooks in user and project settings, honours 
     assert.equal(m.hookOwner('claude-code', {}, home, project), null);
     write(join(home, '.claude', 'settings.json'), settingsWith('rtk hook claude'));
     assert.equal(m.hookOwner('claude-code', {}, home, project), null, 'third-party hook only');
-    write(join(project, '.claude', 'settings.local.json'), settingsWith('npx -y @valorbrain/connect@0.13.0 hook prompt --harness=claude-code'));
+    write(join(project, '.claude', 'settings.local.json'), settingsWith('npx -y @valorbrain/connect@0.16.2 hook prompt --harness=claude-code'));
     assert.equal(m.hookOwner('claude-code', {}, home, project), join(project, '.claude', 'settings.local.json'));
     const config = join(home, 'cfg');
     write(join(config, 'settings.json'), settingsWith('node "/h/.valorbrain/bin/connect/launcher.mjs" hook prompt --harness=claude-code'));
@@ -94,7 +95,7 @@ test('hookOwner finds the installer hooks in user and project settings, honours 
 test('hookOwner for codex reads hooks.json and inline TOML hooks', () => {
     const home = tmpHome();
     assert.equal(m.hookOwner('codex', {}, home, home), null);
-    write(join(home, '.codex', 'config.toml'), '[[hooks.Stop]]\n[[hooks.Stop.hooks]]\ntype = "command"\ncommand = "npx -y @valorbrain/connect@0.13.0 hook stop --harness=codex"\n');
+    write(join(home, '.codex', 'config.toml'), '[[hooks.Stop]]\n[[hooks.Stop.hooks]]\ntype = "command"\ncommand = "npx -y @valorbrain/connect@0.16.2 hook stop --harness=codex"\n');
     assert.equal(m.hookOwner('codex', {}, home, join(home, 'elsewhere')), join(home, '.codex', 'config.toml'));
     const other = tmpHome();
     write(join(other, 'ch', 'hooks.json'), settingsWith('node "/h/.valorbrain/bin/connect/launcher.mjs" hook prompt --harness=codex'));
@@ -228,8 +229,8 @@ test('plugin manifest, hooks and MCP config point at the helper with this harnes
     assert.equal(manifest.version, m.PLUGIN_VERSION);
     assert.equal(manifest.license, 'MIT');
     const hooks = readJson(join(PLUGIN, 'hooks', 'hooks.json')).hooks;
-    assert.deepEqual(Object.keys(hooks).sort(), ['SessionStart', 'Stop', 'UserPromptSubmit']);
-    const expected = { SessionStart: 'session-start', UserPromptSubmit: 'prompt', Stop: 'stop' };
+    assert.deepEqual(Object.keys(hooks).sort(), ['SessionStart', 'Stop', 'SubagentStart', 'UserPromptSubmit']);
+    const expected = { SessionStart: 'session-start', SubagentStart: 'subagent-start', UserPromptSubmit: 'prompt', Stop: 'stop' };
     for (const [event, name] of Object.entries(expected)) {
         const h = hooks[event][0].hooks[0];
         assert.equal(h.command, `node "\${CLAUDE_PLUGIN_ROOT}/bin/valorbrain-plugin.mjs" hook ${name} --harness=claude-code`);
@@ -240,6 +241,14 @@ test('plugin manifest, hooks and MCP config point at the helper with this harnes
     assert.equal(server.url, `\${VALORBRAIN_MCP_URL:-${m.DEFAULT_MCP_URL}}`);
     assert.equal(server.headersHelper, 'node "${CLAUDE_PLUGIN_ROOT}/bin/valorbrain-plugin.mjs" mcp-headers --harness=claude-code');
     assert.equal(server.headers, undefined, 'no static credential in the package');
+});
+
+test('the script runs when the plugin folder is reached through a symlink', { skip: process.platform === 'win32' }, () => {
+    // ~/.claude kept in a dotfiles repository, a home on another disk: argv[1] has the link, import.meta.url the target.
+    const home = tmpHome();
+    symlinkSync(PLUGIN, join(home, 'plugin'));
+    const out = execFileSync(process.execPath, [join(home, 'plugin', 'bin', 'valorbrain-plugin.mjs'), 'mcp-headers', '--harness=claude-code'], { env: { PATH: process.env.PATH, HOME: home }, encoding: 'utf-8' });
+    assert.equal(JSON.parse(out)['X-ValorBrain-Harness'], 'claude-code');
 });
 
 test('the marketplace entry points at this plugin', () => {
