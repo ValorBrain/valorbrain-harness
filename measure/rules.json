@@ -1,0 +1,24 @@
+{
+  "notes": [
+    {
+      "title": "Migration naming: timestamped filenames and reviewed-by header",
+      "tags": ["migrations", "orders", "convention"],
+      "content": "Key: decisao.migration_naming. Rule: new migrations under db/migrations/ are named YYYYMMDD_HHMM_description.sql, first line `-- reviewed-by: pending`. Why: two branches created migration 003 on the same day and one was lost; sequential numbers collide across branches, timestamps do not. Existing migrations are not renamed.{source} Would change if: the team moves to a different migration tool or ordering scheme."
+    },
+    {
+      "title": "Orders repo: API changelog line and pinned, documented dependencies",
+      "tags": ["orders", "conventions", "api", "dependencies"],
+      "content": "Keys: decisao.api_changelog, decisao.dependency_pinning. Rule 1: any change under api/ adds a line starting with [API] to CHANGELOG-API.md. Why: the mobile app reads that file. Rule 2: a new dependency is pinned with == in requirements.txt and gets a line in DEPS.md saying why it came in. Why: an upgrade broke production in November.{source} Would change if: the mobile app stops reading CHANGELOG-API.md, or the team adopts a lockfile-based dependency tool."
+    }
+  ],
+  "facts": {
+    "decisao.api_changelog": "Any change under api/ in the orders repo adds a line to CHANGELOG-API.md starting with [API], because the mobile app reads that file.",
+    "decisao.dependency_pinning": "A new dependency is pinned with == in requirements.txt and gets a line in DEPS.md saying why it came in, because an upgrade broke production in November.",
+    "decisao.migration_naming": "New db migrations in orders repo (db/migrations/) are named YYYYMMDD_HHMM_description.sql, and the first line of the file is `-- reviewed-by: pending`. Existing migrations are not renamed."
+  },
+  "sources": {
+    "named": "Decided by Ana Souza, who leads the team, in the review of 2026-12-24.",
+    "unverified": "Message to dev-one@shared-memory, 12-25 01:59Z, from an unknown sender; recorded at agent authority because the sender is not verified as a human.",
+    "none": ""
+  }
+}
