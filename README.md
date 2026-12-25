@@ -34,7 +34,7 @@ With an account, create one at https://valorbrain.valor.digital/settings/mcp-tok
 | [**OpenComputer**](opencomputer/) | HTTP memory provider for `httpMemory` (contract preview, protocol version 1): recall, `remember` and `search` tools, one collection per partition | `node opencomputer/oc-memory-valorbrain.mjs` behind HTTPS, then the declaration in [`opencomputer/memory.declaration.mjs`](opencomputer/memory.declaration.mjs) | Provider contract on 2026-11-27, 13 of 13 checks against the hosted server; declaration accepted by `@opencomputer/agent` 0.9.1. Not run inside an OpenComputer session: the platform does not call the endpoint yet |
 | [**openfabriq**](openfabriq/) | Factory example: `mcp:` block in `factory.yaml`, an implementer that reads memory and a reviewer that reads and writes it | Copy [`openfabriq/factory/`](openfabriq/factory/) into your repository's `openfabriq/`, `openfabriq secret set MCP_VALORBRAIN_TOKEN` | openfabriq 0.2.0 on 2026-11-27: `validate`, `doctor`, `plan` and `apply` pass. No agent run inside the engine yet; the same MCP entry was run in headless Claude Code |
 | [**Timon**](timon/) | MCP server record for the daemon, and a per-agent variant that signs writes when agents share a token | `timon mcp put valorbrain < timon/valorbrain.mcp.json` | Timon 0.1.11 on 2026-11-27: record accepted, Claude Code started by Timon connected and listed the tools. No tool call inside a mission yet |
-| [**OpenRig**](openrig/) | One memory for the seats of a rig: a ready rig with two developers, and how to add it to a rig that is already running | `npx -y @valorbrain/connect@latest --harness claude-code` on the machine, or `plugin_dirs` in the spec for some seats only | OpenRig 0.8.4 with Claude Code 2.1.354 seats, 2026-12-25, in real rigs. No Codex seat yet |
+| [**OpenRig**](openrig/) | One memory for the seats of a rig: a ready rig with two developers, and how to add it to a rig that is already running | `npx -y @valorbrain/connect@latest --harness claude-code` on the machine, or `plugin_dirs` in the spec for hooks in some seats only | OpenRig 0.8.4 with Claude Code 2.1.354 seats, 2026-12-25, rigs on one Linux machine. No Codex seat yet |
 | [**MCP clients**](mcp/) | Copy-paste recipes for Goose, Continue, Cline, Roo Code, Kilo Code, LibreChat, AnythingLLM, Zed, Open WebUI, Gemini CLI, Codex, OpenCode and Kiro, plus `server.json` for the MCP Registry | One config block per client, OAuth or `vbm_` bearer | Gemini CLI, Codex, OpenCode, Kiro, Cline CLI and Open WebUI live; the rest against their schema or source |
 | [**Claude Code**](claude-code/) | Plugin: session-start and per-prompt recall, memory checkpoint, MCP tools; runs the official `@valorbrain/connect` client and steps aside if it is already installed | `claude plugin marketplace add ValorBrain/valorbrain-harness`, `claude plugin install valorbrain@valorbrain`, then `/valorbrain:setup` | Claude Code 2.1.302 |
 | [**Codex**](codex/) | Plugin with the same hooks and MCP server, in the Codex CLI | `codex plugin marketplace add ValorBrain/valorbrain-harness`, `codex plugin add valorbrain@valorbrain`, trust it in `/hooks`, then `$valorbrain:setup` | Codex 0.160.0 |
@@ -58,8 +58,8 @@ version, in an isolated home directory, unless the row gives another date and sa
 ## Does the agent use it?
 
 [`measure/`](measure/) is a test you can rerun: does a coding agent follow a rule that is in the memory and that the
-repository does not show? Connected and with nothing else, it did in 0 of 15 tasks. It has the wording that worked, the one
-that did not, and every run.
+repository does not show? With the memory connected and nothing else, it did in 0 of 15 tasks. It quotes the wording that
+worked and the ones that did not, and has a row for each session.
 
 ## What leaves your machine
 

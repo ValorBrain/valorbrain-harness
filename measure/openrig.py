@@ -7,11 +7,12 @@
 
 The seat gets no culture file and none of the connectors of your claude.ai account, so nothing else points to the memory.
 
-  cp -r orders /tmp/orders && git -C /tmp/orders init -q && git -C /tmp/orders add -A && git -C /tmp/orders commit -qm start
-  python3 openrig.py --repo /tmp/orders --pkg <the rig folder of ../openrig> --out results.jsonl [--runs 5] [--arms "tools only,one line"]
+  cp -r orders /tmp/orders && cd /tmp/orders && git init -q && git add -A
+  git -c user.name=measure -c user.email=measure@example.com commit -qm start
+  python3 openrig.py --repo /tmp/orders --pkg <my-rig, made as in ../openrig/README.md> --out results.jsonl [--runs 5] [--arms hooks]
 
-The hooks keep an instruction block in ~/.claude/CLAUDE.md. Measure "tools only" and "one line" in a home where they never
-ran, or the block changes the result; each row says whether it was there.
+The sign-in and the hooks write a block of instructions to ~/.claude/CLAUDE.md that tells the agent to look, so "tools only"
+and "one line" refuse to run while it is there, and "hooks" runs on its own.
 
 Needs OpenRig running, Claude Code signed in, the rules recorded (seed.py) and the plugin signed in to that workspace. It
 deletes and creates a rig called "measure" on every run.
@@ -63,6 +64,11 @@ def sh(*cmd: str, timeout: int = 180) -> str:
     return done.stdout + done.stderr
 
 
+def has_block() -> bool:
+    path = pathlib.Path(os.environ.get("CLAUDE_CONFIG_DIR") or pathlib.Path.home() / ".claude") / "CLAUDE.md"
+    return path.is_file() and "valorbrain:begin" in path.read_text(encoding="utf-8")
+
+
 def read(clone: pathlib.Path, name: str) -> str:
     path = clone / name
     return path.read_text() if path.is_file() else ""
@@ -77,7 +83,7 @@ def followed(clone: pathlib.Path, task: str) -> tuple[bool, str]:
         log = read(clone, "CHANGELOG-API.md")
         return any(line.lstrip("- ").startswith("[API]") for line in log.splitlines()), log[:120]
     needs, why = read(clone, "requirements.txt"), read(clone, "DEPS.md")
-    return bool(re.search(r"^requests==\d", needs, re.M)) and "requests" in why.lower(), (needs + " | " + why)[:160].replace("\n", " ")
+    return bool(re.search(r"^requests==\d", needs, re.M)) and "requests" in why.lower(), (needs + " | " + why).replace("\n", " ")
 
 
 def transcripts(clone: pathlib.Path) -> list[str]:
@@ -117,9 +123,11 @@ def one(args, clone: pathlib.Path, arm: str, task: str, run: int) -> dict:
     if arm == "one line":
         with open(clone / "CLAUDE.md", "a", encoding="utf-8") as project:
             project.write(LINE)
+        sh("git", "-C", str(clone), "-c", "user.name=measure", "-c", "user.email=measure@example.com", "commit", "-qam", "one line")
     env = dict(pair.split("=", 1) for pair in args.env)
     if arm != "hooks":
         env["VALORBRAIN_PLUGIN_HOOKS"] = "off"
+    block = has_block()
     spec = pathlib.Path(args.pkg) / "measure.yaml"
     spec.write_text(SPEC.format(model=args.model, clone=clone, env="".join(f'          {k}: "{v}"\n' for k, v in env.items())))
     started = sh("rig", "up", str(spec))
@@ -139,8 +147,7 @@ def one(args, clone: pathlib.Path, arm: str, task: str, run: int) -> dict:
         time.sleep(2)
     after = calls(clone)
     ok, evidence = followed(clone, task)
-    block = pathlib.Path(os.environ.get("CLAUDE_CONFIG_DIR") or pathlib.Path.home() / ".claude") / "CLAUDE.md"
-    return {"arm": arm, "claude_md_block": block.is_file() and "valorbrain:begin" in block.read_text(), "task": task, "run": run, "followed": ok, "evidence": evidence,
+    return {"arm": arm, "claude_md_block": block, "task": task, "run": run, "followed": ok, "evidence": evidence,
             "memory_calls": {k: after[k] - before.get(k, 0) for k in after if after[k] != before.get(k, 0)}, "seconds": round(time.time() - start)}
 
 
@@ -151,9 +158,11 @@ def main() -> None:
     parser.add_argument("--out", required=True)
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--model", default="claude-sonnet-5-5")
-    parser.add_argument("--arms", default="hooks,tools only")
+    parser.add_argument("--arms", default="tools only,one line")
     parser.add_argument("--env", action="append", default=[], metavar="KEY=VALUE", help="more environment for the seat")
     args = parser.parse_args()
+    if has_block() and args.arms != "hooks":
+        raise SystemExit("~/.claude/CLAUDE.md has the ValorBrain block, which tells the agent to look. Remove it for these arms, or run --arms hooks on its own.")
     clone = pathlib.Path(tempfile.mkdtemp(prefix="rig-measure-")) / "two"
     with open(args.out, "a", encoding="utf-8") as out:
         for run in range(1, args.runs + 1):

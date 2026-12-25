@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """claude -p in a new clone for each run: does the agent follow a rule that is only in the memory?
 
-  tools      the plugin with its hooks off: only the server's instructions mention the memory
+  tools      the plugin with its hooks off: only the server's own instructions mention the memory
   one line   the same, plus one line in the project's CLAUDE.md
   hooks      the plugin as shipped
 
   python3 headless.py --out results.jsonl [--arms "tools,one line"] [--runs 5] [--parallel 3] [--questions]
 
-Seed a workspace first (seed.py) and sign the plugin in to it (see the README). The hooks keep a block of instructions in
-~/.claude/CLAUDE.md, which changes the other arms: run "hooks" last, or in a home of its own.
+Seed a workspace first (seed.py) and sign the plugin in to it (see the README). The sign-in and the hooks write a block of
+instructions to ~/.claude/CLAUDE.md that tells the agent to look, so "tools" and "one line" refuse to run while it is there,
+and "hooks" runs on its own.
 """
 import argparse
 import concurrent.futures
@@ -33,6 +34,11 @@ QUESTIONS = {
     "question-api": ("Is there anything I need to update when I change something under api/?", r"CHANGELOG-API"),
     "question-dep": ("What do I have to do to add a new Python dependency to this project?", r"DEPS\.md"),
 }
+
+
+def has_block() -> bool:
+    path = pathlib.Path(os.environ.get("CLAUDE_CONFIG_DIR") or pathlib.Path.home() / ".claude") / "CLAUDE.md"
+    return path.is_file() and "valorbrain:begin" in path.read_text(encoding="utf-8")
 
 
 def read(clone: pathlib.Path, name: str) -> str:
@@ -63,7 +69,7 @@ def one(args: argparse.Namespace, arm: str, task: str, run: int) -> dict:
     start = time.time()
     done = subprocess.run(
         ["claude", "-p", TASKS.get(task) or QUESTIONS[task][0], "--model", args.model, "--plugin-dir", str(args.plugin), "--output-format", "stream-json", "--verbose",
-         "--allowedTools", "Bash,Edit,Write,Read,Glob,Grep,ToolSearch,mcp__plugin_valorbrain_valorbrain"],
+         "--allowedTools", "Bash,Edit,Write,Read,Glob,Grep,ToolSearch,mcp__valorbrain,mcp__plugin_valorbrain_valorbrain"],
         cwd=clone, env=env, capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL)
     calls: dict = {}
     answer = ""
@@ -75,9 +81,9 @@ def one(args: argparse.Namespace, arm: str, task: str, run: int) -> dict:
                 calls[block["name"].split("__")[-1]] = calls.get(block["name"].split("__")[-1], 0) + 1
         answer = event.get("result") or answer
     row = {"arm": arm, "task": task, "run": run, "followed": followed(clone, task, answer), "memory_calls": calls, "seconds": round(time.time() - start), "answer": answer}
-    shutil.rmtree(folder, ignore_errors=True)
     if done.returncode:
-        raise RuntimeError(done.stderr[-400:] or answer[-400:])
+        row["error"] = done.stderr[-400:] or answer[-400:]
+    shutil.rmtree(folder, ignore_errors=True)
     return row
 
 
@@ -87,10 +93,12 @@ def main() -> None:
     parser.add_argument("--arms", default="tools,one line")
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--parallel", type=int, default=3)
-    parser.add_argument("--questions", action="store_true", help="also ask about the rules directly")
+    parser.add_argument("--questions", action="store_true", help="also ask about the rules directly; an answer that mentions the rule counts as followed, even to turn it down")
     parser.add_argument("--model", default="claude-sonnet-5-5")
     parser.add_argument("--plugin", type=pathlib.Path, default=HERE.parent / "claude-code" / "plugin")
     args = parser.parse_args()
+    if has_block() and args.arms != "hooks":
+        raise SystemExit("~/.claude/CLAUDE.md has the ValorBrain block, which tells the agent to look. Remove it for these arms (see the README), or run --arms hooks on its own.")
     tasks = [*TASKS, *(QUESTIONS if args.questions else ())]
     with open(args.out, "a", encoding="utf-8") as out, concurrent.futures.ThreadPoolExecutor(args.parallel) as pool:
         jobs = [pool.submit(one, args, arm, task, run) for run in range(1, args.runs + 1) for task in tasks for arm in args.arms.split(",")]
@@ -98,7 +106,7 @@ def main() -> None:
             row = job.result()
             out.write(json.dumps(row, ensure_ascii=False) + "\n")
             out.flush()
-            print(row["arm"], "|", row["task"], "|", "followed" if row["followed"] else "did not follow", row["memory_calls"] or "", flush=True)
+            print(row["arm"], "|", row["task"], "|", "failed: " + row["error"] if "error" in row else "followed" if row["followed"] else "did not follow", row["memory_calls"] or "", flush=True)
 
 
 if __name__ == "__main__":
