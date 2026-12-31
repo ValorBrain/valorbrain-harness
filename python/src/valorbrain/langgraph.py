@@ -1,6 +1,6 @@
 """LangGraph long-term memory store backed by ValorBrain documents.
 
-Requires ``langgraph`` (``pip install valorbrain[langgraph]``).
+Requires ``langgraph`` (extra ``langgraph``).
 
 Layout: every item lives in one collection (default ``langgraph``). A put writes
 a new document at ``<ns1>/<ns2>/…/<key>/<updated_ms>-<created_ms>-<rand>.json``

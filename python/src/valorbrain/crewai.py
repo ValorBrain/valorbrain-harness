@@ -1,6 +1,6 @@
 """CrewAI memory backed by ValorBrain.
 
-Requires ``crewai`` >= 1.14 (unified ``Memory``; ``pip install valorbrain[crewai]``).
+Requires ``crewai`` >= 1.14 (unified ``Memory``; extra ``crewai``).
 
 ``ValorBrainMemory`` is a drop-in ``crewai.Memory``: pass it as ``Crew(memory=…)``
 or ``Agent(memory=…)``. CrewAI then calls ``recall`` before each task and

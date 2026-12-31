@@ -26,7 +26,7 @@ Optional: add `cd n8n && npm ci && npm test && npm run lint` to the hub CI for p
 
 ## 2. First publish credential (npm owner)
 
-The package does not exist on npm yet, and npm adds a trusted publisher only to an existing package.
+npm adds a trusted publisher only to an existing package.
 
 1. On npmjs.com, Access Tokens > Generate New Token > Granular Access Token: expiration 1 day,
    packages **Read and write**, all packages.
