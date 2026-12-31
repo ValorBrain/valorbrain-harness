@@ -63,10 +63,10 @@ pip install "git+https://github.com/ValorBrain/valorbrain-harness#subdirectory=h
 # or, from a checkout: pip install ./hermes
 ```
 
-The package is not on PyPI yet. Two Hermes rules apply to pip-installed
-providers: a copy in `$HERMES_HOME/plugins/valorbrain` wins over the package
-(directories come first), and with `plugins.isolation: host` Hermes refuses to
-import a pip-installed provider in-process.
+Two Hermes rules apply to pip-installed providers: a copy in
+`$HERMES_HOME/plugins/valorbrain` wins over the package (directories come
+first), and with `plugins.isolation: host` Hermes refuses to import a
+pip-installed provider in-process.
 
 ## Configure
 

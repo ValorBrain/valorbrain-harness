@@ -17,17 +17,17 @@ on 2026-10-17.
 ## Install
 
 ```bash
-pip install valorbrain                 # client only
-pip install "valorbrain[langchain]"    # + LangChain retriever
-pip install "valorbrain[langgraph]"    # + LangGraph store
-pip install "valorbrain[crewai]"       # + CrewAI memory
+pip install "valorbrain @ git+https://github.com/ValorBrain/valorbrain-harness#subdirectory=python"
 ```
 
-Until the package is on PyPI, install from this repository:
+Name the extras you need for the adapters, one or several:
 
 ```bash
 pip install "valorbrain[langchain,langgraph] @ git+https://github.com/ValorBrain/valorbrain-harness#subdirectory=python"
 ```
+
+The extras are `langchain`, `langgraph` and `crewai`. Keep the `@ git+https://…` part: it is what
+makes pip take the package from this repository.
 
 ## Configure
 

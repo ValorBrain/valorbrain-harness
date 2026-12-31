@@ -10,15 +10,15 @@ forget, from any workflow or as a tool of the n8n **AI Agent** node.
 
 ## Install
 
-**n8n UI (self-hosted, owner account):** Settings > Community Nodes > Install, enter
-`n8n-nodes-valorbrain`, accept the risk prompt. After n8n verifies the package, it also shows in the
-nodes panel, n8n Cloud included.
-
-**Manual (self-hosted, Docker or npm):**
+Self-hosted n8n, built from this repository:
 
 ```bash
-cd ~/.n8n/nodes          # create it if it does not exist
-npm install n8n-nodes-valorbrain
+git clone https://github.com/ValorBrain/valorbrain-harness
+cd valorbrain-harness/n8n
+npm ci && npm run build
+npm pack --ignore-scripts              # writes n8n-nodes-valorbrain-<version>.tgz
+mkdir -p ~/.n8n/nodes
+npm install --prefix ~/.n8n/nodes "$PWD"/n8n-nodes-valorbrain-*.tgz
 # restart n8n
 ```
 
@@ -94,8 +94,8 @@ you map into a field is what is sent. Do not map secrets into content.
 ## Turn it off
 
 Disable or delete the ValorBrain nodes in your workflows, or delete the credential. To remove the
-package: Settings > Community Nodes > Uninstall (or `npm uninstall n8n-nodes-valorbrain` in
-`~/.n8n/nodes` and restart n8n). To revoke access, revoke the token in the ValorBrain app.
+package: `npm uninstall n8n-nodes-valorbrain` in `~/.n8n/nodes`, then restart n8n. To revoke access,
+revoke the token in the ValorBrain app.
 
 ## Tested with
 

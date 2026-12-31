@@ -1,10 +1,11 @@
 """ValorBrain memory for Python agents: a small REST client plus framework adapters.
 
-Adapters live in optional submodules so the core has no dependencies:
+Adapters live in optional submodules so the core has no dependencies. Each one
+needs the extra of the same name (install commands in ``python/README.md``):
 
-- ``valorbrain.langchain``: ``ValorBrainRetriever`` (``pip install valorbrain[langchain]``)
-- ``valorbrain.langgraph``: ``ValorBrainStore`` (``pip install valorbrain[langgraph]``)
-- ``valorbrain.crewai``: ``ValorBrainMemory`` (``pip install valorbrain[crewai]``)
+- ``valorbrain.langchain``: ``ValorBrainRetriever``
+- ``valorbrain.langgraph``: ``ValorBrainStore``
+- ``valorbrain.crewai``: ``ValorBrainMemory``
 """
 
 from ._version import __version__

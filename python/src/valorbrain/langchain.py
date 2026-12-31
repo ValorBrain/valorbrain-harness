@@ -1,6 +1,6 @@
 """LangChain retriever backed by ValorBrain search.
 
-Requires ``langchain-core`` (``pip install valorbrain[langchain]``).
+Requires ``langchain-core`` (extra ``langchain``).
 """
 
 from __future__ import annotations
