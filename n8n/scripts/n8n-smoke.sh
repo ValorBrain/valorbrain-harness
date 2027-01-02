@@ -6,6 +6,8 @@
 #   N8N_BIN=/path/to/node_modules/.bin/n8n VB_LIVE_URL=http://127.0.0.1:7439 VB_LIVE_TOKEN=vbm_… \
 #     scripts/n8n-smoke.sh
 #
+# N8N_PACKAGE=n8n-nodes-valorbrain@<version> installs that version from npm instead of this folder.
+#
 # The token goes from the environment to `n8n import:credentials` on stdin and ends up only in
 # n8n's encrypted database inside the throwaway folder. (n8n's CLI ignores CREDENTIALS_OVERWRITE_DATA
 # for community credential types, so the overwrite route does not work here.) The API URL is set
@@ -21,9 +23,13 @@ trap 'rm -rf "$WORK"' EXIT
 export HOME=$WORK/home N8N_USER_FOLDER=$WORK/user
 mkdir -p "$HOME" "$N8N_USER_FOLDER/.n8n/nodes"
 
-(cd "$PKG" && npm run build --silent >/dev/null && npm pack --silent --pack-destination "$WORK" >/dev/null)
+SPEC=${N8N_PACKAGE:-}
+if [ -z "$SPEC" ]; then
+	(cd "$PKG" && npm run build --silent >/dev/null && npm pack --silent --pack-destination "$WORK" >/dev/null)
+	SPEC=$(ls "$WORK"/n8n-nodes-valorbrain-*.tgz)
+fi
 (cd "$N8N_USER_FOLDER/.n8n/nodes" && npm init -y >/dev/null &&
-	npm install --no-audit --no-fund --silent --omit=peer "$WORK"/n8n-nodes-valorbrain-*.tgz)
+	npm install --no-audit --no-fund --silent --omit=peer "$SPEC")
 echo "installed in $N8N_USER_FOLDER/.n8n/nodes: $(ls "$N8N_USER_FOLDER/.n8n/nodes/node_modules" | tr '\n' ' ')"
 
 # `n8n execute` prints the run data through the logger at level info.

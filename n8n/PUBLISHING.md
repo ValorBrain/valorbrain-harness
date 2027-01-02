@@ -1,73 +1,64 @@
 # Publishing n8n-nodes-valorbrain
 
-Steps to publish the package to npm and to submit it to n8n for verification. Nothing here has been
-run yet: each step needs an owner of the `ValorBrain` GitHub organization and of the npm account
-that will own the package.
+How a version gets to npm, and how the package is submitted to n8n for verification.
 
 n8n verifies a community node only when: the package is published from GitHub Actions with an npm
 provenance statement (required since 1 May 2026), the repository is public, the license is MIT, the
 npm `repository.url` is the GitHub repository, `n8n-node lint` passes in strict mode, and the
 package has no runtime dependency.
 
-## 1. Turn on the publish workflow (hub owner)
+Version 0.1.0 was published by hand, without provenance, because npm adds a trusted publisher only
+to a package that already exists. Later versions go out from the workflow, with provenance, and the
+version submitted to n8n must be one of those.
 
-The package lives in the `n8n/` folder of `ValorBrain/valorbrain-harness`. Copy the workflow to the
-hub root and push it to `main`:
+## 1. The publish workflow
+
+[`.github/workflows/n8n-publish.yml`](../.github/workflows/n8n-publish.yml) runs on tags
+`n8n-v<version>`, from the `n8n/` folder: `npm ci`, `npm test`, then `npm run release`, which in
+GitHub Actions runs lint, build and `npm publish` with provenance. It uses no npm token. Pull
+requests get the same lint and tests from `integrations.yml`.
+
+## 2. Trusted publisher (npm owner, once)
+
+On npmjs.com, package `n8n-nodes-valorbrain` > Settings:
+
+1. Trusted Publisher > GitHub Actions: organization `ValorBrain`, repository `valorbrain-harness`,
+   workflow `n8n-publish.yml`, environment empty. Allow `npm publish` too: a new configuration
+   allows only `npm stage publish` by default, and the workflow would stop at the last step.
+2. Publishing access: **Require two-factor authentication and disallow tokens**.
+
+The first step can also be done from a terminal with npm 11.15.0 or later, signed in as an owner
+with two-factor authentication:
 
 ```bash
-cp n8n/ci/n8n-publish.yml .github/workflows/n8n-publish.yml
-git add .github/workflows/n8n-publish.yml && git commit -m "ci: publish n8n node" && git push
+npm trust github n8n-nodes-valorbrain --repo ValorBrain/valorbrain-harness \
+  --file n8n-publish.yml --allow-publish
 ```
 
-It runs on tags `n8n-v<version>`, from the `n8n/` folder: `npm ci`, `npm test`, then
-`npm run release`, which in GitHub Actions runs lint, build and `npm publish` with provenance.
+## 3. Release a version
 
-Optional: add `cd n8n && npm ci && npm test && npm run lint` to the hub CI for pull requests.
-
-## 2. First publish credential (npm owner)
-
-npm adds a trusted publisher only to an existing package.
-
-1. On npmjs.com, Access Tokens > Generate New Token > Granular Access Token: expiration 1 day,
-   packages **Read and write**, all packages.
-2. In the GitHub repository: Settings > Secrets and variables > Actions > New repository secret,
-   name `NPM_TOKEN`.
-
-If npmjs.com lets you add a trusted publisher for the new name before the first publish, do step 4
-now and skip the token.
-
-## 3. Publish 0.1.0 (hub owner)
-
-`package.json` already says `0.1.0`. Push the tag only:
+Bump `version` in `n8n/package.json` and `n8n/package-lock.json`, and `VERSION` in
+`n8n/nodes/ValorBrain/GenericFunctions.ts` (a test checks that the package and the node match).
+Merge to `main`, then tag the merge commit:
 
 ```bash
-git tag n8n-v0.1.0
-git push origin n8n-v0.1.0
+git tag n8n-v<version>
+git push origin n8n-v<version>
 ```
 
 Then check:
 
 ```bash
-npm view n8n-nodes-valorbrain version          # 0.1.0
+npm view n8n-nodes-valorbrain version          # the new version
 npm view n8n-nodes-valorbrain repository       # ValorBrain/valorbrain-harness, directory n8n
 ```
 
 The npm page must show the **Provenance** section, linking the workflow run and the commit.
 
-## 4. Switch to trusted publishing (npm owner)
+Do not run `npm run release` on a laptop: outside GitHub Actions it calls release-it, which tags the
+whole repository with a bare version and requires a clean `main`.
 
-1. npmjs.com > package `n8n-nodes-valorbrain` > Settings > Trusted Publisher > GitHub Actions:
-   organization `ValorBrain`, repository `valorbrain-harness`, workflow `n8n-publish.yml`,
-   environment empty.
-2. Publishing access: **Require two-factor authentication and disallow tokens**.
-3. Delete the `NPM_TOKEN` secret and the token.
-
-Later releases: bump `version` in `n8n/package.json` and `VERSION` in
-`n8n/nodes/ValorBrain/GenericFunctions.ts` (a test checks they match), commit, push, then tag
-`n8n-v<version>` and push the tag. Do not run `npm run release` on a laptop: outside GitHub Actions
-it calls release-it, which tags the whole hub with a bare version and requires a clean `main`.
-
-## 5. Run the n8n scanner (submitter)
+## 4. Run the n8n scanner (submitter)
 
 ```bash
 npx @n8n/scan-community-package n8n-nodes-valorbrain
@@ -77,7 +68,7 @@ It checks the provenance, fetches the attested commit from GitHub, finds the `n8
 package name, and lints the source and the published files. All checks must pass. Before a publish,
 `npm run scan` in `n8n/` runs the same lint offline on the folder and on the packed tarball.
 
-## 6. Submit on the n8n Creator Portal (submitter)
+## 5. Submit on the n8n Creator Portal (submitter)
 
 1. Open https://creators.n8n.io/nodes and sign in.
 2. Submit `n8n-nodes-valorbrain` with:
@@ -109,5 +100,5 @@ package name, and lints the source and the published files. All checks must pass
 | No environment variables, no file system in the node | `nodes/`, `credentials/` use n8n's HTTP helper only |
 | English only | node, credential, README |
 | README with install, credential, operations, examples | `README.md`, `examples/` |
-| Published from GitHub Actions with provenance | `ci/n8n-publish.yml` → `.github/workflows/n8n-publish.yml` |
+| Published from GitHub Actions with provenance | `.github/workflows/n8n-publish.yml` |
 | npm repository URL is the GitHub repository | `package.json` `repository` (with `directory: n8n`) |
