@@ -10,7 +10,28 @@ forget, from any workflow or as a tool of the n8n **AI Agent** node.
 
 ## Install
 
-Self-hosted n8n, built from this repository:
+On a self-hosted n8n, as an owner or admin:
+
+1. Open **Settings > Community nodes** and select **Install**.
+2. Enter the npm package name: `n8n-nodes-valorbrain`.
+3. Accept the notice about unverified code and select **Install**.
+
+The **ValorBrain** node then shows up in the node search. The n8n docs have the
+[full steps](https://docs.n8n.io/integrations/community-nodes/installation-and-management/gui-installation),
+with updates and removal.
+
+In queue mode n8n needs the
+[manual install](https://docs.n8n.io/integrations/community-nodes/installation-and-management/manual-installation)
+instead. Run this where n8n runs, then restart it:
+
+```bash
+mkdir -p ~/.n8n/nodes && cd ~/.n8n/nodes
+npm install n8n-nodes-valorbrain
+```
+
+### From this repository
+
+To run a change that is not on npm yet:
 
 ```bash
 git clone https://github.com/ValorBrain/valorbrain-harness
@@ -94,8 +115,9 @@ you map into a field is what is sent. Do not map secrets into content.
 ## Turn it off
 
 Disable or delete the ValorBrain nodes in your workflows, or delete the credential. To remove the
-package: `npm uninstall n8n-nodes-valorbrain` in `~/.n8n/nodes`, then restart n8n. To revoke access,
-revoke the token in the ValorBrain app.
+package, open **Settings > Community nodes**, then the options menu of the package, and select
+**Uninstall package**. If you installed it by hand, run `npm uninstall n8n-nodes-valorbrain` in
+`~/.n8n/nodes` and restart n8n. To revoke access, revoke the token in the ValorBrain app.
 
 ## Tested with
 
@@ -130,6 +152,9 @@ End to end in a real n8n, isolated (throwaway `HOME` and `N8N_USER_FOLDER`, pack
 N8N_BIN=/path/to/node_modules/.bin/n8n VB_LIVE_URL=http://127.0.0.1:7439 VB_LIVE_TOKEN=vbm_… \
   scripts/n8n-smoke.sh
 ```
+
+Add `N8N_PACKAGE=n8n-nodes-valorbrain@<version>` to run the same check on a version from npm instead
+of this folder.
 
 Keep `VERSION` in `nodes/ValorBrain/GenericFunctions.ts` equal to `version` in `package.json`; a
 test checks it. Publishing steps: [`PUBLISHING.md`](./PUBLISHING.md).

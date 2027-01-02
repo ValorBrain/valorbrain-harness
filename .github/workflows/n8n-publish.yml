@@ -1,18 +1,12 @@
 # Publishes n8n-nodes-valorbrain to npm, with npm provenance, when a tag n8n-v<version> is pushed.
-# Copy this file to .github/workflows/n8n-publish.yml at the root of the hub to turn it on.
 #
 # n8n verifies a community node only when it is published from GitHub Actions with an npm
-# provenance statement (required since 1 May 2026). The package lives in the n8n/ folder of the
-# hub; package.json declares repository.directory = "n8n", and the n8n scanner finds the folder by
-# the package name.
+# provenance statement (required since 1 May 2026). The package lives in the n8n/ folder of this
+# repository; package.json declares repository.directory = "n8n", and the n8n scanner finds the
+# folder by the package name.
 #
-# Authentication to npm, two ways:
-#   A. Trusted publishing (the normal way). On npmjs.com: package settings > Trusted Publisher >
-#      GitHub Actions: owner ValorBrain, repository valorbrain-harness, workflow n8n-publish.yml,
-#      environment empty. Do not set the NPM_TOKEN secret.
-#   B. A granular access token, only for the first publish (the package does not exist on npm yet).
-#      Save it as the NPM_TOKEN secret, publish, then set up A and delete the secret and the token.
-# Both ways publish with provenance: it comes from the OIDC token of this job.
+# npm authenticates this job by trusted publishing (OIDC), so there is no npm token in this
+# repository. The trusted publisher is set on npmjs.com, see n8n/PUBLISHING.md.
 
 name: Publish n8n node
 
@@ -43,8 +37,7 @@ jobs:
           # Trusted publishing needs Node 22.14 or later and npm 11.5.1 or later.
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
-          cache: 'npm'
-          cache-dependency-path: n8n/package-lock.json
+          # No `cache` here on purpose: a release build does not restore files from other runs.
 
       - name: Update npm
         run: npm install --global npm@11
@@ -66,10 +59,4 @@ jobs:
       - name: Publish
         # In GitHub Actions, n8n-node release runs lint and build, then npm publish with
         # NPM_CONFIG_PROVENANCE=true. It does not tag or bump anything.
-        run: |
-          if [ -n "$NPM_TOKEN" ]; then
-            npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
-          fi
-          npm run release
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm run release
